@@ -84,8 +84,8 @@ nets:
     notes: Daily net. Certificate link comes in the reply, download the image.jpg directly with this link.
     info_url: aprs.hamfinity.com
 #    schedule: {type: daily}
-    sporadic: true
-    mode: by_date
+#    sporadic: true
+    mode: fixed
     message: "CHECK {sig}"
     certificate: link
 
@@ -268,7 +268,7 @@ nets:
     notes: Occasional net, word published in internet groups. Certificate link in the reply, it redirects to a page that features a button to download the certificate.png
     sporadic: true
     mode: by_date
-    certificate: link
+    certificate: manual
     words:
       2026-10-15: COPAN
       2026-11-01: COPAN
@@ -387,5 +387,5 @@ nets:
     schedule: {type: weekly, weekdays: [fri, sat, sun]}
     mode: fixed
     message: "JOTAJOTI {sig}"
-#    ack: false
+    ack: false
     certificate: manual
