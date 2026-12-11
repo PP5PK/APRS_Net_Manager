@@ -42,10 +42,10 @@ nets:
 
   - callsign: PKTNET # OK
     notes: >
-      Daily net (a new event starts at 00:00 UTC). CHECK, then a short conversation with the bot:
+      Weekly net (a new event starts at 00:00 UTC). CHECK, then a short conversation with the bot:
       certificate e-mail and the name to print. The answers use station.name / station.email from config.yaml
     info_url: aprsnets.com/pktnet
-    schedule: {type: daily}
+    schedule: {type: weekly, weekdays: [sun]}
     mode: fixed
     message: CHECK
     certificate: email
@@ -71,20 +71,22 @@ nets:
     message: CQ {sig}
     certificate: none
 
-  - callsign: 9M4GKS # OK
+  - callsign: 9W4GSR # OK
     notes: Daily net, plus a special net on Sunday. Certificate link comes in the reply, download the image.jpg directly with this link.
     info_url: aprs.hamfinity.com
+#    schedule: {type: weekly, weekdays: [sat, sun]}
     schedule: {type: daily}
     mode: fixed
-    message: CQ HAMFINITY {sig}
+    message: "CQ HAMFINITY {sig}"
     certificate: link
 
   - callsign: 9M4GKS # OK
-    notes: Daily net, plus a special net on Sunday. Certificate link comes in the reply, download the image.jpg directly with this link.
+    notes: Daily net. Certificate link comes in the reply, download the image.jpg directly with this link.
     info_url: aprs.hamfinity.com
-    schedule: {type: daily}
-    mode: fixed
-    message: CHECK {sig}
+#    schedule: {type: daily}
+    sporadic: true
+    mode: by_date
+    message: "CHECK {sig}"
     certificate: link
 
   - callsign: TICANET # OK
@@ -100,7 +102,15 @@ nets:
     tz: America/Costa_Rica
     schedule: {type: weekly, weekdays: [thu]}
     mode: fixed
-    message: "APRSDAY {sig} (week#{week})"
+    message: APRSDAY
+    certificate: none
+
+  - callsign: TICANET # OK
+    notes: A Thursday check-in net on the TICANET bot in Costa Rica.
+    tz: America/Costa_Rica
+    schedule: {type: nth_weekday, nth: 2, weekdays: [sun]}
+    mode: fixed
+    message: CQ MATUTINA
     certificate: none
 
   - callsign: TI0RHU-15 # OK
@@ -109,7 +119,7 @@ nets:
     schedule: {type: daily}
     mode: fixed
     message: QSL
-    certificate: none
+    certificate: manual
 
   - callsign: 9M4CSR # OK
     notes: Events every Tuesday. Certificate link in the reply. More at sares.org.my
@@ -126,7 +136,7 @@ nets:
     schedule: {type: daily}
     mode: fixed
     message: "CQ MASUK {sig}"
-    certificate: none
+    certificate: manual
 
   - callsign: ANSRVR # OK
     notes: APRSThursday, every Thursday. The number after # is the week of the year. No certificate
@@ -149,12 +159,11 @@ nets:
     schedule: {type: nth_weekday, nth: 2, weekdays: [mon], after: "06:00"}
     mode: fixed
     message: "CQ NEAPRS {sig}"
-    certificate: link
+    certificate: manual
 
   - callsign: ANSRVR # OK
     notes: Alliance Amateur Radio Network Bi Weekly Check in, every Wednesday and Saturday.
     tz: America/New_York
-#    tz: Etc/GMT+5
     schedule: {type: weekly, weekdays: [wed, sat]}
     mode: fixed
     message: "CQ AARN {sig} (week#{week})"
@@ -170,21 +179,16 @@ nets:
 
   - callsign: HJ5RTD-10 # OK
     notes: Every Wednesday. Certificate link in the reply, download the image.jpg directly with this link.
-#    info_url:
-    schedule: {type: weekly, weekdays: [wed]}
+#    schedule: {type: weekly, weekdays: [wed]}
     sporadic: true
     mode: by_date
-#    message: "CQ KV50S {sig} (week#{week})"
     certificate: link
     words:
-      2026-11-11: VOODOO
-      2026-11-18: GEFORCE
-      2026-11-25: RADEON 9700
-      2026-12-02: 8800 GTX
-      2026-12-09: HD 7970
-      2026-12-16: GTX 1080
-      2026-12-23: RTX 4090
-      2026-12-30: HALL OF FAME
+      2026-12-02: 8800GTX
+      2026-12-09: HD7970
+      2026-12-16: 1080TI
+      2026-12-23: RAYTRACE
+      2026-12-31: SILICON
 
 # ===== Daily nets with a different word each day =============================
 # Add the words to words.csv or with `netsched addword`. A missing word is logged as a warning.
@@ -196,6 +200,12 @@ nets:
     schedule: {type: daily, after: "05:00"}
     mode: by_date
     certificate: link
+
+  - callsign: APRSTA # OK
+    notes: Sporadic net. Words come in WhatsApp groups via the event folder. Certificate link in the reply
+    sporadic: true
+    mode: by_date
+    certificate: manual
 
   - callsign: CX2JO-10 # OK
     notes: Daily net. Words come in WhatsApp groups via the event folder. Certificate link in the reply
@@ -221,13 +231,11 @@ nets:
     info_url: lu1qao.com.ar/aprs-qsl
     sporadic: true
     mode: by_date
-    certificate: manual
-#    words:
-#      2026-10-23: CQ EDWIN
+    template: "CQ {word}"
+    certificate: link
 
   - callsign: HJ1JCM-10 # OK
     notes: Sporadic. Word is published on the website. Certificate link in the reply
-    word_source: https://xe1jmb.duckdns.org/banners
     info_url: https://xe1jmb.duckdns.org/banners/img/f965316398044b7799e3e66165e55337.png
     sporadic: true
     mode: by_date
@@ -240,12 +248,19 @@ nets:
     mode: by_date
     certificate: link
 
+  - callsign: EA2RE-7 # OK
+    notes: Occasional net. Words come in WhatsApp groups via the event folder. Certificate link in the reply
+    word_source: WhatsApp groups
+    sporadic: true
+    mode: by_date
+    certificate: link
+
   - callsign: EA3HMZ-5 # OK
     notes: Occasional net. Words come in WhatsApp groups via the event folder. Certificate link in the reply
     word_source: WhatsApp groups (event folder)
     sporadic: true
     mode: by_date
-    certificate: link
+    certificate: manual
 #    words:
 #      2026-10-14: LCA-TTO
 
@@ -253,7 +268,7 @@ nets:
     notes: Occasional net, word published in internet groups. Certificate link in the reply, it redirects to a page that features a button to download the certificate.png
     sporadic: true
     mode: by_date
-    certificate: manual
+    certificate: link
     words:
       2026-10-15: COPAN
       2026-11-01: COPAN
@@ -272,26 +287,24 @@ nets:
     sporadic: true
 #    schedule: {type: daily, at: "04:10"}
     mode: by_date
-    certificate: none
+    certificate: link
 
   - callsign: LU8HEG-10 # OK
     notes: Occasional net, "CQ" plus the password word. Certificate link in the reply
     sporadic: true
-#    schedule: {type: daily, at: "04:10"}
     mode: by_date
-#    template: "CQ {word}"
-    certificate: none
-#    words:
-#      2026-10-14: BABIARA BEYE
+    template: "CQ {word}"
+    certificate: link
 
   - callsign: LU4FGS-5 # OK
     notes: Occasional net, "CQ" plus the password word. Certificate link in the reply
     sporadic: true
+#    schedule: {after: "12:00"}
     mode: by_date
+#    template: "CQ {word}"
     certificate: link
     words:
-      2026-10-13: SANKOFA
-      2026-10-15: BIAKO YE
+      2026-11-14: {word: LOCURA, at: "12:10"}
 
   - callsign: YC1SNI-1
     notes: >
@@ -302,7 +315,7 @@ nets:
     mode: by_date
     certificate: manual
     dialog:
-      - when: 'Next Step,?\s*Reply Only:\s*(.+?)\s*$'
+      - when: 'Next Step,?\s*(?:Just\s+)?Reply(?:\s+Only)?\s*:\s*(.+?)\s*$'
         send: "{1}"
 
   - callsign: LU2DGE-10
@@ -367,9 +380,12 @@ nets:
     certificate: link
 
   - callsign: 9M8SJQ # OK
-    notes: Occasional net, Net don't reply an ack, send only once, as each submission counts as a submission. Certificate link in the reply, it redirects you to a page where you enter your callsign, and after that, your entries are displayed with their respective links available for download in pdf format
-    sporadic: true
-    mode: by_date
-    template: "{word} {sig}"
-    ack: false
+    notes: >
+      Occasional net, Net don't reply an ack, send only once, as each submission counts as a submission.
+      Certificate link in the reply, it redirects you to a page where you enter your callsign, and after that,
+      your entries are displayed with their respective links available for download in pdf format
+    schedule: {type: weekly, weekdays: [fri, sat, sun]}
+    mode: fixed
+    message: "JOTAJOTI {sig}"
+#    ack: false
     certificate: manual

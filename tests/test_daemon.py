@@ -156,13 +156,16 @@ class Dialog(unittest.TestCase):
     def test_the_text_to_send_is_read_from_the_bots_request(self):
         # YC1SNI: "Next Step, Reply Only: 59 TU" -> answer exactly what is asked, even if it changes
         net = Net.from_dict({"callsign": "PKTNET", "message": "CHECK", "dialog_delay": 0, "certificate": "manual",
-                             "dialog": [{"when": r"Next Step,?\s*Reply Only:\s*(.+?)\s*$", "send": "{1}"}]})
+                             "dialog": [{"when": r"Next Step,?\s*(?:Just\s+)?Reply(?:\s+Only)?\s*:\s*(.+?)\s*$",
+                                         "send": "{1}"}]})
         self.daemon.store._nets = [net]
         self.bot("QSL PP5PK-4 WORLD KINDNESS DAY 2026")
         self.bot("13/11 01:28Z | PKT | 144.390 Confirmation on QRZ.com & LoTW")
         self.assertEqual(self.answers(), [])
         self.bot("Next Step, Reply Only: 59 TU")
         self.assertEqual(self.answers(), ["59 TU"])
+        self.bot("Next Step, Just Reply: 73 DE YC1SNI")  # the bot changes the wording and the text
+        self.assertEqual(self.answers(), ["59 TU"])      # ...but each rule still answers once per conversation
         self.bot("PP5PK-4 Be Kind to Everyone")
         self.bot("Happy Good Day PP5PK-4 Cuagn de YC1SNI 73")
         self.bot("https://aprs.yc1sni.id/e/606")
