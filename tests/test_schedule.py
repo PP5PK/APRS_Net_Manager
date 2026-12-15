@@ -192,6 +192,15 @@ class SendTimes(unittest.TestCase):
 
 
 class Loading(unittest.TestCase):
+    def test_cx2jo_dialog_reads_the_word_from_the_reply(self):
+        nets = load_nets(Path(__file__).resolve().parent.parent / "nets.yaml")
+        rule = next(n for n in nets if n.callsign == "CX2JO-10").dialog[0]
+        values = {"name": "", "email": "", "call": "PP5PK"}
+        match = rule.pattern(values).search("PALAVRA INCORRETA PALAVRA CORRETA:CALOR")
+        self.assertEqual(rule.answer(values, match), "CALOR")
+        self.assertIsNone(rule.pattern(values).search("Link em Processamento...73!!"))
+        self.assertIsNone(rule.pattern(values).search("https://botaprs.ddns.net/qsl/q15600.jpg"))
+
     def test_repository_nets_file_loads(self):
         nets = load_nets(Path(__file__).resolve().parent.parent / "nets.yaml")
         by_call = {}
@@ -199,7 +208,8 @@ class Loading(unittest.TestCase):
             by_call.setdefault(n.callsign, n)  # several entries may share a callsign: take the first
         self.assertEqual(by_call["9W4GTS"].schedule.weekdays, (4,))
         self.assertEqual(by_call["CX2JO-10"].schedule.after, dt.time(14, 30))  # UTC
-        self.assertEqual(by_call["CX2JO-10"].mode, "by_date")
+        self.assertEqual(by_call["CX2JO-10"].mode, "fixed")  # probe message, then the word is read from the reply
+        self.assertEqual(len(by_call["CX2JO-10"].dialog), 1)
         self.assertIsNone(by_call["CX2JO-10"].tz)  # nets follow UTC unless they say otherwise
         self.assertEqual(by_call["APRSMY"].tz, "Asia/Kuala_Lumpur")
         self.assertEqual(by_call["TICANET"].certificate, "code")

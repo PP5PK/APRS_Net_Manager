@@ -208,12 +208,19 @@ nets:
     certificate: manual
 
   - callsign: CX2JO-10 # OK
-    notes: Daily net. Words come in WhatsApp groups via the event folder. Certificate link in the reply
-    word_source: WhatsApp groups (event folder)
-    sporadic: true
+    notes: >
+      Daily net (the day runs 14:00Z to 14:00Z, the word changes at 14:00Z).
+      Probe first: the net answers "PALAVRA INCORRETA PALAVRA CORRETA:<WORD>",
+      then the word is sent back and the certificate link comes in the reply
+      (image, downloaded automatically).
+    info_url: https://botaprs.ddns.net
     schedule: {type: daily, after: "14:30"}
-    mode: by_date
+    mode: fixed
+    message: Testing
     certificate: link
+    dialog:
+      - when: 'PALAVRA\s+CORRETA\s*:\s*(\S+)'   # captures the day's word
+        send: "{1}"
 
   - callsign: XE1JMB-10 # OK
     notes: Daily net. Words come in WhatsApp groups via the event folder. Certificate link in the reply, download the image.jpg directly with this link.
