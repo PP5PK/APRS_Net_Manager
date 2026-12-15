@@ -193,13 +193,21 @@ nets:
 # ===== Daily nets with a different word each day =============================
 # Add the words to words.csv or with `netsched addword`. A missing word is logged as a warning.
   - callsign: CE4JWI-10 # OK
-    notes: Daily net, one specific word per day. Certificate link in the reply
+    notes: >
+      Daily net, one specific word per day. Probe first: the net answers
+      'Hola! Envia "CQ <WORD>" y te mando tu QSL', the quoted text is sent back and the
+      certificate link (qsl.net image) arrives in a following reply.
+      The net never sends an ACK, so there are no retries.
     word_source: qsl.net/ce4jwi
     info_url: qsl.net/ce4jwi
-    sporadic: true
     schedule: {type: daily, after: "05:00"}
-    mode: by_date
+    mode: fixed
+    message: "CQ CQ"
+    ack: false
     certificate: link
+    dialog:
+      - when: 'Envia\s+["“”]([^"“”]+)["“”]'   # captures the quoted message to send back
+        send: "{1}"
 
   - callsign: APRSTA # OK
     notes: Sporadic net. Words come in WhatsApp groups via the event folder. Certificate link in the reply
