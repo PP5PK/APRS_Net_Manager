@@ -223,13 +223,18 @@ nets:
         send: "{1}"
 
   - callsign: XE1JMB-10 # OK
-    notes: Daily net. Words come in WhatsApp groups via the event folder. Certificate link in the reply, download the image.jpg directly with this link.
-    word_source: WhatsApp groups (event folder), https://xe1jmb.duckdns.org/banners
+    notes: >
+      Daily net. Probe first: the net answers "Palabra incorrecta. Debe ser: CQ APRSMX <WORD>",
+      the full text after "Debe ser:" is sent back, and the QSL link (direct link,
+      no file extension) arrives in a following reply.
+    info_url: https://xe1jmb.duckdns.org/banners
     schedule: {type: daily}
-    sporadic: true
-    mode: by_date
-    template: "CQ APRSMX {word}"
+    mode: fixed
+    message: "CQ APRSMX TESTING"
     certificate: link
+    dialog:
+      - when: 'Debe ser:\s*(.+?)\s*$'   # captures the whole expected message
+        send: "{1}"
 
 # ===== Sporadic nets: nothing is sent until a word is registered =============
   - callsign: LU1QAO-3 # OK
