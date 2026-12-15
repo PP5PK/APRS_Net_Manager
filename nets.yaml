@@ -192,6 +192,14 @@ nets:
 
 # ===== Daily nets with a different word each day =============================
 # Add the words to words.csv or with `netsched addword`. A missing word is logged as a warning.
+  - callsign: APRSTA # OK
+    notes: Sporadic net. Words come in WhatsApp groups via the event folder. Certificate link in the reply
+    sporadic: true
+    mode: by_date
+    certificate: manual
+
+# ===== Automatic nets ========================================================
+# Discover the word of the day and automatically send it.
   - callsign: CE4JWI-10 # OK
     notes: >
       Daily net, one specific word per day. Probe first: the net answers
@@ -208,12 +216,6 @@ nets:
     dialog:
       - when: 'Envia\s+["“”]([^"“”]+)["“”]'   # captures the quoted message to send back
         send: "{1}"
-
-  - callsign: APRSTA # OK
-    notes: Sporadic net. Words come in WhatsApp groups via the event folder. Certificate link in the reply
-    sporadic: true
-    mode: by_date
-    certificate: manual
 
   - callsign: CX2JO-10 # OK
     notes: >
