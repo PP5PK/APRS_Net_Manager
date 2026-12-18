@@ -187,11 +187,8 @@ nets:
     mode: by_date
     certificate: link
     words:
-      2026-12-02: 8800GTX
-      2026-12-09: HD7970
-      2026-12-16: 1080TI
-      2026-12-23: RAYTRACE
-      2026-12-31: SILICON
+      2026-12-19: METEO
+      2026-12-20: NANOZOND
 
 # ===== Daily nets with a different word each day =============================
 # Add the words to words.csv or with `netsched addword`. A missing word is logged as a warning.
