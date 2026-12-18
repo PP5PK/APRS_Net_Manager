@@ -117,6 +117,20 @@ def _parse_dialog(callsign: str, raw) -> list:
     return rules
 
 
+def _parse_followup(callsign: str, raw) -> dict:
+    """`followup: {after_minutes: 15, message: "U HOTG"}` -> Net keyword arguments."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict):
+        raise ConfigError(f"{callsign}: 'followup' must contain 'message' and, optionally, 'after_minutes'")
+    message = str(raw.get("message", "") or "").strip()
+    if not message:
+        raise ConfigError(f"{callsign}: followup needs a 'message'")
+    if len(message) > MAX_MESSAGE_LEN:
+        raise ConfigError(f"{callsign}: followup message is {len(message)} characters, the limit is {MAX_MESSAGE_LEN}")
+    return {"followup_after": _positive_int(callsign, raw, "after_minutes", 15, 1), "followup_message": message}
+
+
 def _positive_int(callsign: str, data: dict, key: str, default: int, minimum: int = 0) -> int:
     try:
         value = int(data.get(key, default))
@@ -251,6 +265,8 @@ class Net:
     dialog_timeout: int = 15    # minutes after the first message during which replies are answered
     dialog_max_steps: int = 6   # answers sent per conversation, at most
     dialog_delay: int = 3       # seconds to wait before each answer
+    followup_after: int = 0     # minutes after the send for a second message (0 = none), e.g. leaving a group
+    followup_message: str = ""  # text of that second message
 
     @classmethod
     def from_dict(cls, data: dict) -> "Net":
@@ -291,6 +307,7 @@ class Net:
             dialog_timeout=_positive_int(callsign, data, "dialog_timeout", 15, 1),
             dialog_max_steps=_positive_int(callsign, data, "dialog_max_steps", 6, 1),
             dialog_delay=_positive_int(callsign, data, "dialog_delay", 3),
+            **_parse_followup(callsign, data.get("followup")),
         )
 
     def word_for(self, day: dt.date) -> str | None:

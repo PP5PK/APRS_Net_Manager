@@ -41,6 +41,18 @@ CREATE TABLE IF NOT EXISTS certificates (
     created_at TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS followups (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    send_id    INTEGER NOT NULL UNIQUE REFERENCES sends(id),
+    callsign   TEXT NOT NULL,
+    text       TEXT NOT NULL,
+    due_at     TEXT NOT NULL,
+    status     TEXT NOT NULL DEFAULT 'pending',
+    attempts   INTEGER NOT NULL DEFAULT 0,
+    sent_at    TEXT,
+    acked_at   TEXT
+);
+
 CREATE TABLE IF NOT EXISTS dialog_steps (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     send_id    INTEGER NOT NULL REFERENCES sends(id),
@@ -177,6 +189,44 @@ class Database:
                 (send_id, src.upper(), text, msgno, iso(now)),
             )
         return cur.lastrowid
+
+    # -------------------------------------------------------------- followups
+
+    def add_followup(self, send_id: int, callsign: str, text: str, due_at: dt.datetime) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR IGNORE INTO followups (send_id, callsign, text, due_at) VALUES (?, ?, ?, ?)",
+                (send_id, callsign, text, iso(due_at)),
+            )
+
+    def due_followups(self, now: dt.datetime, max_attempts: int, interval: int) -> list:
+        """Follow-ups to send now (first time) or to repeat (sent, never acknowledged), with the parent's status."""
+        cutoff = iso(now - dt.timedelta(seconds=interval))
+        return self.conn.execute(
+            "SELECT f.*, s.status AS parent_status FROM followups f JOIN sends s ON s.id = f.send_id "
+            "WHERE (f.status = 'pending' AND f.due_at <= ?) "
+            "OR (f.status = 'sent' AND f.attempts < ? AND f.sent_at <= ?) ORDER BY f.id",
+            (iso(now), max_attempts, cutoff),
+        ).fetchall()
+
+    def record_followup(self, followup_id: int, now: dt.datetime) -> None:
+        with self.conn:
+            self.conn.execute(
+                "UPDATE followups SET status = 'sent', attempts = attempts + 1, sent_at = ? WHERE id = ?",
+                (iso(now), followup_id),
+            )
+
+    def skip_followup(self, followup_id: int) -> None:
+        with self.conn:
+            self.conn.execute("UPDATE followups SET status = 'skipped' WHERE id = ?", (followup_id,))
+
+    def mark_followup_ack(self, followup_id: int, now: dt.datetime) -> bool:
+        with self.conn:
+            cur = self.conn.execute(
+                "UPDATE followups SET status = 'acked', acked_at = ? WHERE id = ? AND status = 'sent'",
+                (iso(now), followup_id),
+            )
+        return cur.rowcount > 0
 
     # --------------------------------------------------------------- dialogs
 

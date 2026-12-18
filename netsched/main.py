@@ -187,8 +187,34 @@ class Daemon:
             self.client.send_message(net.callsign, decision.text, msgid)
             self.db.record_attempt(send_id, now, "sent" if net.ack else "unconfirmed")
             log.info("sent to %s: %s (msgid %s)", net.callsign, decision.text, msgid)
+            if net.followup_after:
+                due = now + dt.timedelta(minutes=net.followup_after)
+                self.db.add_followup(send_id, net.callsign, net.followup_message, due)
+                log.info("%s: will send %r at %s UTC", net.callsign, net.followup_message, f"{due:%H:%M}")
             self.pump(send_cfg["gap_seconds"])
+        self.send_followups(now)
         self.retry_unacked(now)
+
+    def send_followups(self, now: dt.datetime) -> None:
+        """Second messages scheduled after a send (for example leaving a group chat a few minutes after checking in)."""
+        send_cfg = self.cfg["send"]
+        for row in self.db.due_followups(now, send_cfg["retries"], send_cfg["retry_interval"]):
+            if row["status"] == "pending":
+                if row["parent_status"] == "rejected":
+                    self.db.skip_followup(row["id"])
+                    log.info("%s: %r skipped, the first message was rejected", row["callsign"], row["text"])
+                    continue
+                if row["parent_status"] == "sent":
+                    continue  # the first message is still waiting for its ACK: let it finish first
+                if now - dt.datetime.fromisoformat(row["due_at"]) > dt.timedelta(hours=24):
+                    self.db.skip_followup(row["id"])
+                    log.warning("%s: %r skipped, it was due more than 24 hours ago", row["callsign"], row["text"])
+                    continue
+            self.client.send_message(row["callsign"], row["text"], f"f{row['id']}")
+            self.db.record_followup(row["id"], now)
+            log.info("%s %s to %s: %s", "sent follow-up" if row["attempts"] == 0 else "repeated follow-up",
+                     row["id"], row["callsign"], row["text"])
+            self.pump(send_cfg["gap_seconds"])
 
     def retry_unacked(self, now: dt.datetime) -> None:
         send_cfg = self.cfg["send"]
@@ -224,6 +250,9 @@ class Daemon:
             if msgid.startswith("d") and msgid[1:].isdigit():  # an answer sent by a dialog
                 if self.db.mark_step_ack(int(msgid[1:]), now):
                     log.info("%s %s from %s (dialog answer)", kind.upper(), msgid, msg.src)
+            elif msgid.startswith("f") and msgid[1:].isdigit():  # a follow-up message
+                if self.db.mark_followup_ack(int(msgid[1:]), now):
+                    log.info("%s %s from %s (follow-up)", kind.upper(), msgid, msg.src)
             elif self.db.mark_ack(msgid, msg.src, now, rejected=(kind == "rej")):
                 log.info("%s %s from %s", kind.upper(), msgid, msg.src)
             return

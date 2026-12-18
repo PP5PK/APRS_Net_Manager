@@ -212,6 +212,7 @@ message naming the net; while the service runs, the previous valid file stays in
 | `sporadic` | `false` | `true` = occasional net: no word for the day is normal (`no_event`). `false` = a missing word is a warning (`missing_word`) |
 | `certificate` | `link` | what to do with the replies: `link` downloads images/PDFs from links in the reply; `code` keeps the reply for `report` (code typed on the website); `manual` is for a link that opens a page where you pick the file by hand: only replies with a link are kept for `report`; `email` only records it (the certificate arrives by e-mail); `none` ignores it |
 | `ack` | `true` | `false` for nets that never send an ACK: the message is sent **once**, with no retries (status `unconfirmed`). Use it when each message counts as a participation |
+| `followup` | | a second message sent some minutes after the first: `{after_minutes: 15, message: "U HOTG"}` (see Follow-up message) |
 | `enabled` | `true` | `false` keeps the net registered and sends nothing (`disabled`) |
 | `tz` | `net_timezone` (UTC) | timezone that defines this net's day and its `after`/`before`/`at` times. Use an IANA name (`America/New_York`, `Asia/Kuala_Lumpur`); it follows daylight saving time by itself |
 | `info_url` | | the net's website, shown by `report` |
@@ -259,6 +260,28 @@ daemon never needs a restart to pick up new nets or words.
 register a word for the day. **Daily nets whose word is published elsewhere**
 (CE4JWI-10, CX2JO-10, XE1JMB-10) log a warning when today's word is missing, and
 name `word_source` so you know where to look.
+
+### Follow-up message (`followup`)
+
+Some nets are group chats: after you check in, everyone else's messages are copied to you.
+ANSRVR lets you leave the group with a command (`U HOTG`) and the check-in stays valid. A net can
+send that second message by itself a few minutes after the first:
+
+```yaml
+  - callsign: ANSRVR
+    message: "CQ HOTG {sig} (APRSTh#{week})"
+    followup: {after_minutes: 15, message: U HOTG}
+```
+
+- The time counts from the moment the check-in is sent (`after_minutes` default 15, at least 1).
+- It waits while the check-in is still waiting for its ACK, and is **dropped** if the net rejects the
+  check-in or if it would go out more than 24 hours late (for instance after the Raspberry was off).
+- It is sent with its own ACK tracking and repeated like any message, up to `send.retries` attempts
+  in total, every `send.retry_interval` seconds. A follow-up is stored in the `followups` table
+  (`pending`, `sent`, `acked`, `skipped`).
+- Log lines: `NET: will send 'U HOTG' at HH:MM UTC`, then `sent follow-up N to NET: TEXT` and
+  `ACK fN from NET (follow-up)`.
+- The group's replies that arrive before the follow-up are still stored and logged as `reply from`.
 
 ### Conversations (`dialog`)
 
@@ -427,6 +450,10 @@ skips something.
 | `NET: code required on the website; reply: ...` | the net has `certificate: code`; the reply (with the code) is kept for `report` |
 | `NET: downloaded URL PATH` | a certificate image/PDF was saved in `certs/NET/` |
 | `NET: failed URL reason` | the download failed (not an image/PDF, too big, address blocked, timeout). Listed by `report` |
+| `NET: will send 'TEXT' at HH:MM UTC` | a `followup` was scheduled right after the first message |
+| `sent follow-up N to NET: TEXT` / `repeated follow-up N ...` | the follow-up message went out (or was repeated for lack of ACK) |
+| `ACK fN from NET (follow-up)` | the net confirmed the follow-up |
+| `NET: 'TEXT' skipped, ...` | the follow-up was dropped: the first message was rejected, or it was more than 24 h late |
 | `NET: dialog answer N sent: TEXT` | rule N of the net's `dialog` matched and the answer was sent (see Conversations) |
 | `ACK dN from NET (dialog answer)` | the net confirmed an answer sent by a dialog (`d` + number) |
 | `NET: dialog finished` | a rule with `done: true` matched |

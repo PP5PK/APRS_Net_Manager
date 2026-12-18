@@ -24,6 +24,8 @@
 # word_source   : where the daily word is published (shown when a word is missing)
 # info_url      : the net's website
 # ack           : false for nets that never ACK messages (disables retries)
+# followup      : {after_minutes: 15, message: "U HOTG"} = a second message sent N minutes after the first
+#                 (e.g. leaving a group after the check-in). Default delay 15 minutes
 # enabled       : false to keep a net registered without sending anything
 #
 # Placeholders: {sig} = station.signature, {word} = the day's word,
@@ -143,6 +145,7 @@ nets:
     schedule: {type: weekly, weekdays: [thu]}
     mode: fixed
     message: "CQ HOTG {sig} (APRSTh#{week})"
+    followup: {after_minutes: 15, message: U HOTG}
     certificate: none
 
   - callsign: ANSRVR # OK

@@ -179,5 +179,77 @@ class Dialog(unittest.TestCase):
                 Net.from_dict({"callsign": "PKTNET", "message": "CHECK", "dialog": [rule]})
 
 
+HOTG = """\
+nets:
+  - callsign: ANSRVR
+    mode: fixed
+    message: CQ HOTG
+    certificate: none
+    followup: {after_minutes: 15, message: U HOTG}
+"""
+
+
+class FollowUp(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        root = Path(self.tmp.name)
+        (root / "nets.yaml").write_text(HOTG, encoding="utf-8")
+        (root / "config.yaml").write_text(
+            "station: {callsign: PP5PK-5}\nsend: {gap_seconds: 0, default_spread_minutes: 0}\n", encoding="utf-8")
+        self.daemon = Daemon(load_config(str(root / "config.yaml")), dry_run=True)
+        self.addCleanup(self.daemon.db.close)
+        self.client = self.daemon.client = Recorder()
+        self.client.poll = lambda timeout=1.0: []
+        self.daemon.tick()
+        self.start = utcnow()
+
+    def texts(self) -> list:
+        return [text for to, text, msgid in self.client.sent]
+
+    def ack(self, msgid: str) -> None:
+        self.daemon.handle_line(f"ANSRVR>APRS,TCPIP*::PP5PK-5  :ack{msgid}")
+
+    def test_the_second_message_goes_out_after_the_delay_and_not_before(self):
+        self.assertTrue(self.texts()[0].startswith("CQ HOTG"))
+        first = self.client.sent[0][2]
+        self.ack(first)                                            # check-in confirmed
+        self.daemon.send_followups(self.start + dt.timedelta(minutes=10))
+        self.assertEqual(len(self.texts()), 1)                     # too early
+        self.daemon.send_followups(self.start + dt.timedelta(minutes=16))
+        self.assertEqual(self.texts()[1:], ["U HOTG"])
+        self.daemon.send_followups(self.start + dt.timedelta(minutes=16, seconds=30))
+        self.assertEqual(self.texts()[1:], ["U HOTG"])             # waits `retry_interval` before repeating
+        self.ack(self.client.sent[1][2])
+        self.daemon.send_followups(self.start + dt.timedelta(minutes=40))
+        self.assertEqual(self.texts()[1:], ["U HOTG"])             # acknowledged: never again
+        row = self.daemon.db.conn.execute("SELECT status FROM followups").fetchone()
+        self.assertEqual(row[0], "acked")
+
+    def test_it_is_repeated_up_to_send_retries_when_no_ack_arrives(self):
+        self.ack(self.client.sent[0][2])
+        for minutes in (16, 18, 30, 45):
+            self.daemon.send_followups(self.start + dt.timedelta(minutes=minutes))
+        self.assertEqual(self.texts()[1:], ["U HOTG"] * 3)          # `send.retries` (3) attempts in total
+
+    def test_it_waits_while_the_check_in_is_unconfirmed_and_is_dropped_if_rejected(self):
+        self.daemon.send_followups(self.start + dt.timedelta(minutes=16))
+        self.assertEqual(len(self.texts()), 1)                     # first message still waiting for its ACK
+        self.daemon.handle_line(f"ANSRVR>APRS,TCPIP*::PP5PK-5  :rej{self.client.sent[0][2]}")
+        self.daemon.send_followups(self.start + dt.timedelta(minutes=17))
+        self.assertEqual(len(self.texts()), 1)
+        self.assertEqual(self.daemon.db.conn.execute("SELECT status FROM followups").fetchone()[0], "skipped")
+
+    def test_a_very_late_follow_up_is_dropped(self):
+        self.ack(self.client.sent[0][2])
+        self.daemon.send_followups(self.start + dt.timedelta(hours=30))
+        self.assertEqual(len(self.texts()), 1)
+
+    def test_invalid_followups_are_refused(self):
+        for bad in ({"after_minutes": 5}, {"message": "x" * 80}, {"message": "U HOTG", "after_minutes": 0}, "U HOTG"):
+            with self.assertRaises(ConfigError, msg=bad):
+                Net.from_dict({"callsign": "ANSRVR", "message": "CQ", "followup": bad})
+
+
 if __name__ == "__main__":
     unittest.main()
